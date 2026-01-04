@@ -1,0 +1,314 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>PANEL ALTIZ</title>
+
+<style>
+*{margin:0;padding:0;box-sizing:border-box;font-family:Arial,sans-serif}
+body{background:#000;min-height:200vh;color:#fff}
+
+/* ===== VERIFY ===== */
+.overlay{
+  position:fixed;inset:0;
+  background:rgba(0,0,0,.85);
+  display:flex;align-items:center;justify-content:center;
+  z-index:9999
+}
+.verify{
+  width:300px;background:#0b0b0b;
+  border:1px solid #fff;border-radius:12px;
+  padding:16px
+}
+.verify h2{text-align:center;font-size:15px;margin-bottom:10px}
+.verify input{
+  width:100%;padding:10px;
+  background:#000;border:1px solid #555;
+  color:#fff;border-radius:8px
+}
+.verify button{
+  width:100%;margin-top:10px;padding:10px;
+  background:#fff;color:#000;
+  border:none;border-radius:8px;font-weight:bold
+}
+.vload{display:none;margin-top:10px;text-align:center}
+.vspinner{
+  width:22px;height:22px;margin:0 auto;
+  border:3px solid #444;border-top:3px solid #fff;
+  border-radius:50%;animation:spin .8s linear infinite
+}
+.error{color:#f55;font-size:12px;margin-top:6px;display:none}
+@keyframes spin{to{transform:rotate(360deg)}}
+
+/* ===== PANEL ===== */
+#panel{
+  position:fixed;top:90px;left:12px;width:270px;
+  background:#0a0a0a;border:1px solid #fff;
+  border-radius:12px;
+  display:none;z-index:9999
+}
+.header{
+  padding:10px;border-bottom:1px solid #333;
+  cursor:grab;user-select:none
+}
+.title{text-align:center;font-weight:bold;font-size:14px}
+.req{
+  text-align:center;
+  font-size:11px;
+  color:#00ffcc;
+  margin-top:2px
+}
+.status{
+  display:flex;justify-content:space-between;
+  font-size:11px;margin-top:6px
+}
+.body{padding:10px;font-size:13px}
+.row{
+  display:flex;justify-content:space-between;
+  align-items:center;margin:8px 0
+}
+
+/* SWITCH */
+.switch{width:36px;height:18px;position:relative}
+.switch input{display:none}
+.slider{
+  position:absolute;inset:0;
+  background:#333;border-radius:20px
+}
+.slider:before{
+  content:"";width:14px;height:14px;
+  background:#fff;border-radius:50%;
+  position:absolute;top:2px;left:2px;
+  transition:.25s
+}
+input:checked + .slider{background:#fff}
+input:checked + .slider:before{
+  transform:translateX(18px);background:#000
+}
+
+/* LOADING PUTIH */
+.switch.loading .slider{background:#222}
+.switch.loading .slider:before{
+  border:2px solid #fff;border-top:2px solid transparent;
+  background:none;border-radius:50%;
+  animation:spin .7s linear infinite
+}
+
+/* RANGE */
+.range{width:100%}
+.range-row{
+  display:flex;justify-content:space-between;
+  align-items:center;margin-top:10px
+}
+.range-val{font-size:12px}
+
+/* FOOTER */
+.footer{
+  border-top:1px solid #333;
+  padding:8px;font-size:11px;
+  text-align:center;color:#aaa
+}
+
+/* BYPASS */
+.extra{padding:10px}
+.bypass-row{
+  display:flex;justify-content:space-between;align-items:center
+}
+.bypass-row h4{
+  color:#00ffcc;font-size:14px;font-weight:bold
+}
+.bypass-btn{
+  padding:6px 14px;border-radius:14px;
+  border:none;font-size:11px;font-weight:bold;
+  background:#333;color:#fff
+}
+.bypass-btn.on{background:#00ffcc;color:#000}
+.bypass-btn:disabled{opacity:.6}
+
+/* PROCESS */
+.process{margin-top:6px;font-size:11px;display:none}
+.p-row{display:flex;justify-content:space-between;margin:4px 0}
+.p-right{min-width:70px;text-align:right}
+.p-spinner{
+  width:12px;height:12px;
+  border:2px solid #444;
+  border-top:2px solid #00ffcc;
+  border-radius:50%;
+  display:inline-block;
+  animation:spin .7s linear infinite
+}
+.p-ok{color:#00ffcc;font-weight:bold}
+.all-ok{
+  margin-top:6px;text-align:center;
+  color:#00ffcc;font-weight:bold;display:none
+}
+.desc{
+  margin-top:6px;font-size:11px;color:#ccc;line-height:1.4
+}
+</style>
+</head>
+
+<body>
+
+<!-- VERIFY -->
+<div class="overlay" id="verifyBox">
+  <div class="verify" id="stepId">
+    <h2>VERIFICATION</h2>
+    <input id="pid" placeholder="Player ID">
+    <button onclick="verifyId()">VERIFY</button>
+    <div class="vload" id="vload"><div class="vspinner"></div></div>
+    <div class="error" id="err">ID tidak valid</div>
+  </div>
+
+  <div class="verify" id="stepPass" style="display:none">
+    <h2>ENTER PASSWORD FOR PANEL</h2>
+    <input id="pass" placeholder="Password">
+    <button onclick="verifyPass()">ENTER</button>
+    <div class="error" id="perr">Password salah</div>
+  </div>
+</div>
+
+<!-- PANEL -->
+<div id="panel">
+  <div class="header" id="drag">
+    <div class="title">PANEL ALTIZ</div>
+    <div class="req">required: rank bronze+ ✔️</div>
+    <div class="status">
+      <span>Status: ✔️</span>
+      <span>FPS: <b id="fps">20</b></span>
+    </div>
+  </div>
+
+  <div class="body">
+    <div class="row"><span>Anti Aimbot</span><label class="switch"><input type="checkbox" onclick="processToggle(this)"><span class="slider"></span></label></div>
+    <div class="row"><span>Anti White/Yellow Aim</span><label class="switch"><input type="checkbox" onclick="processToggle(this)"><span class="slider"></span></label></div>
+    <div class="row"><span>Auto Headshot</span><label class="switch"><input type="checkbox" onclick="processToggle(this)"><span class="slider"></span></label></div>
+    <div class="row"><span>Auto Lock Aim</span><label class="switch"><input type="checkbox" onclick="processToggle(this)"><span class="slider"></span></label></div>
+
+    <div class="range-row">
+      <span>Kelicinan</span>
+      <span class="range-val" id="licinVal">50</span>
+    </div>
+    <input type="range" class="range" min="0" max="100" value="50"
+      oninput="licinVal.textContent=this.value">
+  </div>
+
+  <div class="footer">by ALTIZENPRO</div>
+
+  <!-- BYPASS -->
+  <div class="extra">
+    <div class="bypass-row">
+      <h4>WITH:BYPASS<br>ANTIBANNED/CHEAT</h4>
+      <button id="bypassBtn" class="bypass-btn" onclick="toggleBypass()">OFF</button>
+    </div>
+
+    <div class="process" id="processBox">
+      <div class="p-row"><span>Checking Status</span><span class="p-right" id="p1"></span></div>
+      <div class="p-row"><span>Checking Server</span><span class="p-right" id="p2"></span></div>
+      <div class="p-row"><span>Checking Account</span><span class="p-right" id="p3"></span></div>
+      <div class="all-ok" id="allOk">ALL SUCCESS!</div>
+    </div>
+
+    <div class="desc">
+      Guys maaf ya kalo Aimnya masih kuning atau putih dan juga masih ada miss miss
+      gak terlalu auto ke lock aim masalahnya biar gak kebanned coy jadi karena
+      bypass anticheat jadi aimnya masih ada kuning dan putih dikit jadi aman cuy yak
+    </div>
+  </div>
+</div>
+
+<script>
+/* VERIFY */
+function verifyId(){
+  if(!/^[0-9]{9,13}$/.test(pid.value)){
+    err.style.display="block";return;
+  }
+  err.style.display="none";
+  vload.style.display="block";
+  setTimeout(()=>{
+    vload.style.display="none";
+    stepId.style.display="none";
+    stepPass.style.display="block";
+  },2500);
+}
+function verifyPass(){
+  if(pass.value!=="PANELALTZ"){
+    perr.style.display="block";return;
+  }
+  verifyBox.style.display="none";
+  panel.style.display="block";
+}
+
+/* FPS */
+let f=20;
+setInterval(()=>{fps.textContent=f=f===20?19:20},700);
+
+/* TOGGLE LOADING */
+function processToggle(el){
+  const sw=el.parentElement;
+  if(sw.classList.contains("loading"))return;
+  el.checked=!el.checked;
+  el.disabled=true;
+  sw.classList.add("loading");
+  setTimeout(()=>{
+    sw.classList.remove("loading");
+    el.disabled=false;
+    el.checked=!el.checked;
+  },9000);
+}
+
+/* DRAG */
+let mv=false,ox=0,oy=0;
+drag.addEventListener("touchstart",e=>{
+  mv=true;const t=e.touches[0];
+  ox=t.clientX-panel.offsetLeft;
+  oy=t.clientY-panel.offsetTop;
+});
+document.addEventListener("touchmove",e=>{
+  if(!mv)return;
+  const t=e.touches[0];
+  panel.style.left=(t.clientX-ox)+"px";
+  panel.style.top=(t.clientY-oy)+"px";
+});
+document.addEventListener("touchend",()=>mv=false);
+
+/* BYPASS PROCESS */
+let active=false,processing=false;
+function toggleBypass(){
+  if(processing)return;
+  if(active){
+    active=false;
+    bypassBtn.classList.remove("on");
+    bypassBtn.textContent="OFF";
+    processBox.style.display="none";
+    reset();return;
+  }
+  processing=true;
+  bypassBtn.disabled=true;
+  bypassBtn.textContent="PROCESS";
+  processBox.style.display="block";
+  reset();
+  step(p1,()=>step(p2,()=>step(p3,()=>{
+    allOk.style.display="block";
+    bypassBtn.classList.add("on");
+    bypassBtn.textContent="ON";
+    bypassBtn.disabled=false;
+    active=true;processing=false;
+  })));
+}
+function step(el,next){
+  el.innerHTML='<span class="p-spinner"></span>';
+  setTimeout(()=>{
+    el.innerHTML='<span class="p-ok">SUCCESS</span>';
+    setTimeout(next,500);
+  },1500);
+}
+function reset(){
+  p1.innerHTML=p2.innerHTML=p3.innerHTML="";
+  allOk.style.display="none";
+}
+</script>
+
+</body>
+  </html>
